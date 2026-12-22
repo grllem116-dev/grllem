@@ -124,18 +124,34 @@ function issue(){
 }
 function ticket(){
 show('티켓 매표소',`<canvas width="1440" height="680" id="card"></canvas>
-<form id="pay" autocomplete="off"><label for="work">작품명 (필수)</label><input id="work" maxlength="60" required placeholder="작품명 또는 썰 제목">
-<label for="url">작품 링크 (필수)</label><input type="url" required maxlength="500" placeholder="https://…" id="url">
-<p>포스타입 · X 타래 · 유튜브 · 픽시브 · 블로그<br>작품명과 링크는 전송하지 않습니다. 저장한 티켓의 QR로 누구나 링크를 볼 수 있으니 공개 작품만 입력해 주세요.</p>
-<button class="gold" disabled>티켓 발권하기</button></form><p id="result" role="status"></p>`);
+<form id="pay" novalidate autocomplete="off"><label for="work">작품명 (필수)</label><input id="work" maxlength="60" required placeholder="작품명 또는 썰 제목">
+<label for="url">작품 링크 (필수)</label><input type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="https://…" id="url">
+<p>포스타입 단축 주소와 X 타래 등 작품 링크를 입력하세요.<br>작품명과 링크는 전송하지 않습니다. 저장한 티켓의 QR로 누구나 링크를 볼 수 있으니 공개 작품만 입력해 주세요.</p>
+<p id="result" role="status"></p><button class="gold" disabled>티켓 발권하기</button></form>`);
 const form=$('pay'),out=$('result'),work=$('work'),input=$('url'),btn=form.querySelector('button');
-function validURL(){try{let url=input.value.trim();return url&&input.validity.valid&&clean(url)&&new URL(url).href.length<2000?new URL(url).href:''}catch{return ''}}
+function readForm(){
+ const title=work.value.trim(),raw=input.value.trim().replace(/[\u200B\uFEFF]/g,'');
+ if(!title)return {error:'작품명을 입력해 주세요.'};
+ if(!raw)return {error:'작품 링크를 입력해 주세요.'};
+ try{
+ if(/[\s\\]/.test(raw)||raw.includes('://')&&!/^https?:\/\//i.test(raw))throw Error();
+ const parsed=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw);
+ if(!/^https?:$/.test(parsed.protocol)||!/^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(parsed.hostname)||parsed.username||parsed.password)throw Error();
+ if(parsed.href.length>1800)return {error:'링크가 너무 길어요. 짧은 공유 주소를 이용해 주세요.'};
+ return {title,url:parsed.href}
+ }catch{return {error:'작품 링크 한 개만 붙여 넣어 주세요. 예: https://posty.pe/…'}}
+}
 function preview(){
- let title=work.value.trim(),url=validURL();btn.disabled=!title||!url;
- out.textContent=input.value&&!url?'지원하는 사이트의 https 공개 게시물 주소를 확인해 주세요.':'';
- drawLove({title,id:'PREVIEW',time:new Date().toISOString()})}
-form.oninput=preview;preview();
-form.onsubmit=e=>{e.preventDefault();const title=work.value.trim(),url=validURL();if(!title||!url||btn.disabled||!form.isConnected)return;btn.disabled=true;renderTicket({...issue(),title,url})}
+ const v=readForm();btn.disabled=!!v.error;
+ out.textContent=v.error||'발권할 수 있어요 · '+new URL(v.url).hostname;
+ drawLove({title:work.value.trim(),id:'PREVIEW',time:new Date().toISOString()})}
+form.oninput=form.onchange=preview;preview();
+form.onsubmit=e=>{e.preventDefault();const v=readForm();if(v.error||!form.isConnected){preview();return}
+ if(typeof FestivalQR==='undefined'){out.textContent='QR 파일을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.';return}
+ btn.disabled=true;
+ try{renderTicket({...issue(),title:v.title,url:v.url})}
+ catch{if(form.isConnected){btn.disabled=false;out.textContent='발권 오류가 발생했습니다. 새로고침 후 다시 시도해 주세요.'}else msg('티켓을 그리지 못했어요. 짧은 공유 링크로 다시 시도해 주세요.')}
+}
 }
 function action(parent,label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=fn;parent.append(b);return b}
 function msg(t,parent=panel){let p=document.createElement('p');p.textContent=t;parent.append(p);return p}
