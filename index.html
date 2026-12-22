@@ -23,7 +23,7 @@ main{width:100%;min-width:0}
 const $=id=>document.getElementById(id),panel=$('panel'),modal=$('modal'),field=$('field');
 function show(title,body){$('heading').textContent=title;panel.innerHTML=body;if(!modal.open)modal.showModal();modal.scrollTop=0}
 function link(url,name){let a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=name;panel.append(a)}
-const spots=[['Stage 1','꽃언덕',17,30],['Stage 2','메인 무대',51,29],['Stage 3','야외 무대',85,35],['Photo Booth','포토부스',16,83],['Info','안내 부스',50,96],['Lounge','감상 공간',85,85]];
+const spots=[['Stage 1','상실하지 않고 사랑하는 일',17,30],['Stage 2','단 하나의 노래를 기다려',51,29],['Stage 3','흔들린 김에 스텝을 밟아 봐',85,35],['Photo Booth','포토부스',16,83],['Info','안내 부스',50,96],['Lounge','감상 공간',85,85]];
 spots.forEach(([label,name,x,y],i)=>{
 let b=document.createElement('button');b.className='spot';b.style.cssText='left:'+x+'%;top:'+y+'%';b.innerHTML='<b>'+label+'</b>';b.setAttribute('aria-label',label+' '+name);
 b.onclick=()=>{show(name,'');if(i<3){if(programs[i])link(programs[i],'작품 보러 가기');else panel.textContent='작품 공개를 준비하고 있어요.'}
